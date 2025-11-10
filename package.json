@@ -1,0 +1,34 @@
+{
+  "name": "bangkok-router",
+  "version": "1.0.0",
+  "description": "Personal Bangkok multimodal route planner combining BTS/MRT/ARL with GrabBike",
+  "scripts": {
+    "dev": "concurrently \"npm run backend:dev\" \"npm run frontend:dev\"",
+    "backend:dev": "cd backend && npm run dev",
+    "frontend:dev": "cd frontend && npm run dev",
+    "build": "npm run backend:build && npm run frontend:build",
+    "backend:build": "cd backend && npm run build",
+    "frontend:build": "cd frontend && npm run build",
+    "start": "cd backend && npm start",
+    "setup": "npm run setup:backend && npm run setup:frontend",
+    "setup:backend": "cd backend && npm install",
+    "setup:frontend": "cd frontend && npm install",
+    "init-db": "cd backend && npm run init-db",
+    "test": "npm run backend:test && npm run frontend:test",
+    "backend:test": "cd backend && npm test",
+    "frontend:test": "cd frontend && npm test"
+  },
+  "keywords": [
+    "bangkok",
+    "route-planner",
+    "transport",
+    "bts",
+    "mrt",
+    "grabbike"
+  ],
+  "author": "Personal Project",
+  "license": "MIT",
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}
