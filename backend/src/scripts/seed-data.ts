@@ -250,7 +250,7 @@ const DEFAULT_ACCESSIBILITY = {
 };
 
 async function seedTransitData(): Promise<void> {
-  const dbService = new DatabaseService();
+  const dbService = DatabaseService.getInstance();
   
   try {
     console.log('🌱 Seeding Bangkok transit station data...');
@@ -373,20 +373,20 @@ async function insertStation(
 async function addStationConnections(dbService: DatabaseService): Promise<void> {
   // Add major interchange connections
   const connections = [
-    // Siam - BTS interchange
-    { station1: 'E9', station2: 'S2', walkingTime: 5, distance: 100, type: 'same_platform' },
-    
+    // Siam - BTS Sukhumvit to Silom line interchange (same station CEN)
+    { station1: 'CEN', station2: 'CEN', walkingTime: 3, distance: 50, type: 'same_platform' },
+
     // Asok/Sukhumvit - BTS to MRT interchange
-    { station1: 'E13', station2: 'BL19', walkingTime: 8, distance: 200, type: 'transfer_hall' },
-    
+    { station1: 'E4', station2: 'BL22', walkingTime: 8, distance: 200, type: 'transfer_hall' },
+
     // Sala Daeng/Si Lom - BTS to MRT interchange
     { station1: 'S4', station2: 'BL23', walkingTime: 6, distance: 150, type: 'transfer_hall' },
-    
+
     // Phaya Thai - BTS to ARL interchange
-    { station1: 'E7', station2: 'A8', walkingTime: 10, distance: 300, type: 'transfer_hall' },
-    
+    { station1: 'N2', station2: 'A8', walkingTime: 10, distance: 300, type: 'transfer_hall' },
+
     // Mo Chit - BTS to MRT connection (Chatuchak Park)
-    { station1: 'E1', station2: 'BL10', walkingTime: 15, distance: 400, type: 'street_level' },
+    { station1: 'N8', station2: 'BL13', walkingTime: 15, distance: 400, type: 'street_level' },
   ];
   
   for (const connection of connections) {

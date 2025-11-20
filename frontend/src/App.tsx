@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
 import HomePage from '@/pages/HomePage';
@@ -6,7 +6,7 @@ import RouteResultsPage from '@/pages/RouteResultsPage';
 import NavigationPage from '@/pages/NavigationPage';
 import SettingsPage from '@/pages/SettingsPage';
 import SavedRoutesPage from '@/pages/SavedRoutesPage';
-import { AppState, UserPreferences } from '@/types';
+import { UserPreferences } from '@/types';
 import { PreferencesProvider } from '@/context/PreferencesContext';
 import { RouteProvider } from '@/context/RouteContext';
 import ErrorBoundary from '@/components/ErrorBoundary';

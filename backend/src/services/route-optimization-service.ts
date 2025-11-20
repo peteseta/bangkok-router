@@ -12,6 +12,20 @@ import {
 } from '../types';
 import { config, grabBikeConfig, transitFareConfig } from '../config';
 
+// Constants for calculations
+const METERS_TO_KM = 1000;
+const SECONDS_TO_MINUTES = 60;
+const GRABBIKE_SPEED_MULTIPLIER = 0.8; // GrabBike is ~20% faster than car traffic
+const TRANSIT_MINUTES_PER_KM = 3; // Average transit speed estimate
+const TRANSIT_MIN_DURATION_MINUTES = 5;
+const MAX_TIME_FOR_NORMALIZATION = 120; // 2 hours in minutes
+const MAX_COST_FOR_NORMALIZATION = 200; // 200 THB
+const SCORE_MAX = 100;
+const EARTH_RADIUS_METERS = 6371e3; // Earth's radius for Haversine formula
+const DEGREES_TO_RADIANS = Math.PI / 180;
+const POLYLINE_CURVATURE_FACTOR = 0.001;
+const STOPS_PER_KM_ESTIMATE = 1;
+
 export class RouteOptimizationService {
   constructor(
     private googleMapsService: GoogleMapsService,
@@ -185,7 +199,7 @@ export class RouteOptimizationService {
     const directDistance = this.calculateDistance(request.fromCoordinates, request.toCoordinates);
     
     // Strategy 1: Direct GrabBike (for short distances or as fallback)
-    if (directDistance <= request.maxGrabBikeDistance * 1000) {
+    if (directDistance <= request.maxGrabBikeDistance * METERS_TO_KM) {
       const directCandidate = await this.generateDirectGrabBikeCandidate(
         request.fromCoordinates,
         request.toCoordinates
@@ -246,15 +260,15 @@ export class RouteOptimizationService {
           type: 'grabBike',
           fromCoordinates: from,
           toCoordinates: to,
-          estimatedDurationMinutes: Math.ceil(routeInfo.duration * 0.8 / 60), // 20% faster than car
-          estimatedCost: this.calculateGrabBikeFare(routeInfo.distance / 1000),
-          distanceKm: routeInfo.distance / 1000,
+          estimatedDurationMinutes: Math.ceil(routeInfo.duration * GRABBIKE_SPEED_MULTIPLIER / SECONDS_TO_MINUTES),
+          estimatedCost: this.calculateGrabBikeFare(routeInfo.distance / METERS_TO_KM),
+          distanceKm: routeInfo.distance / METERS_TO_KM,
           instructions: ['Take GrabBike directly to destination'],
           polyline: routeInfo.polyline,
           description: await this.createGrabBikeDescription(from, to),
         }],
-        totalDistance: routeInfo.distance / 1000,
-        estimatedDuration: Math.ceil(routeInfo.duration * 0.8 / 60),
+        totalDistance: routeInfo.distance / METERS_TO_KM,
+        estimatedDuration: Math.ceil(routeInfo.duration * GRABBIKE_SPEED_MULTIPLIER / SECONDS_TO_MINUTES),
         transferCount: 0,
         complexity: 1,
         isValid: true,
@@ -308,9 +322,9 @@ export class RouteOptimizationService {
           type: 'walking',
           fromCoordinates: from,
           toCoordinates: fromStation.coordinates,
-          estimatedDurationMinutes: Math.ceil(walkToInfo.duration / 60),
+          estimatedDurationMinutes: Math.ceil(walkToInfo.duration / SECONDS_TO_MINUTES),
           estimatedCost: 0,
-          distanceKm: walkToInfo.distance / 1000,
+          distanceKm: walkToInfo.distance / METERS_TO_KM,
           instructions: walkToInfo.steps.map(step => step.instruction),
           polyline: walkToInfo.polyline,
         },
@@ -320,9 +334,9 @@ export class RouteOptimizationService {
           type: 'walking',
           fromCoordinates: toStation.coordinates,
           toCoordinates: to,
-          estimatedDurationMinutes: Math.ceil(walkFromInfo.duration / 60),
+          estimatedDurationMinutes: Math.ceil(walkFromInfo.duration / SECONDS_TO_MINUTES),
           estimatedCost: 0,
-          distanceKm: walkFromInfo.distance / 1000,
+          distanceKm: walkFromInfo.distance / METERS_TO_KM,
           instructions: walkFromInfo.steps.map(step => step.instruction),
           polyline: walkFromInfo.polyline,
         },
@@ -373,9 +387,9 @@ export class RouteOptimizationService {
             type: 'walking',
             fromCoordinates: from,
             toCoordinates: fromStation.coordinates,
-            estimatedDurationMinutes: Math.ceil(walkInfo.duration / 60),
+            estimatedDurationMinutes: Math.ceil(walkInfo.duration / SECONDS_TO_MINUTES),
             estimatedCost: 0,
-            distanceKm: walkInfo.distance / 1000,
+            distanceKm: walkInfo.distance / METERS_TO_KM,
             instructions: walkInfo.steps.map(step => step.instruction),
             polyline: walkInfo.polyline,
           });
@@ -397,9 +411,9 @@ export class RouteOptimizationService {
             type: 'grabBike',
             fromCoordinates: from,
             toCoordinates: fromStation.coordinates,
-            estimatedDurationMinutes: Math.ceil(grabBikeInfo.duration * 0.8 / 60),
-            estimatedCost: this.calculateGrabBikeFare(grabBikeInfo.distance / 1000),
-            distanceKm: grabBikeInfo.distance / 1000,
+            estimatedDurationMinutes: Math.ceil(grabBikeInfo.duration * GRABBIKE_SPEED_MULTIPLIER / SECONDS_TO_MINUTES),
+            estimatedCost: this.calculateGrabBikeFare(grabBikeInfo.distance / METERS_TO_KM),
+            distanceKm: grabBikeInfo.distance / METERS_TO_KM,
             instructions: [`Take GrabBike to ${fromStation.nameEn}`],
             polyline: grabBikeInfo.polyline,
             description: `${startStreet} → ${fromStation.nameEn}`,
@@ -428,9 +442,9 @@ export class RouteOptimizationService {
             type: 'walking',
             fromCoordinates: toStation.coordinates,
             toCoordinates: to,
-            estimatedDurationMinutes: Math.ceil(walkInfo.duration / 60),
+            estimatedDurationMinutes: Math.ceil(walkInfo.duration / SECONDS_TO_MINUTES),
             estimatedCost: 0,
-            distanceKm: walkInfo.distance / 1000,
+            distanceKm: walkInfo.distance / METERS_TO_KM,
             instructions: walkInfo.steps.map(step => step.instruction),
             polyline: walkInfo.polyline,
           });
@@ -452,9 +466,9 @@ export class RouteOptimizationService {
             type: 'grabBike',
             fromCoordinates: toStation.coordinates,
             toCoordinates: to,
-            estimatedDurationMinutes: Math.ceil(grabBikeInfo.duration * 0.8 / 60),
-            estimatedCost: this.calculateGrabBikeFare(grabBikeInfo.distance / 1000),
-            distanceKm: grabBikeInfo.distance / 1000,
+            estimatedDurationMinutes: Math.ceil(grabBikeInfo.duration * GRABBIKE_SPEED_MULTIPLIER / SECONDS_TO_MINUTES),
+            estimatedCost: this.calculateGrabBikeFare(grabBikeInfo.distance / METERS_TO_KM),
+            distanceKm: grabBikeInfo.distance / METERS_TO_KM,
             instructions: [`Take GrabBike from ${toStation.nameEn} to destination`],
             polyline: grabBikeInfo.polyline,
             description: `${toStation.nameEn} → ${endStreet}`,
@@ -485,8 +499,8 @@ export class RouteOptimizationService {
     if (fromStation.line === toStation.line && fromStation.type === toStation.type) {
       // Same line, direct route
       const stationDistance = this.calculateDistance(fromStation.coordinates, toStation.coordinates);
-      const estimatedDuration = Math.max(5, Math.ceil(stationDistance / 1000 * 3)); // ~3 minutes per km
-      const fare = this.calculateTransitFare(fromStation.type, stationDistance / 1000);
+      const estimatedDuration = Math.max(TRANSIT_MIN_DURATION_MINUTES, Math.ceil(stationDistance / METERS_TO_KM * TRANSIT_MINUTES_PER_KM));
+      const fare = this.calculateTransitFare(fromStation.type, stationDistance / METERS_TO_KM);
       const stopsInBetween = await this.calculateStopsInBetween(fromStation, toStation);
       
       // Try to get transit directions from Google Maps for better polyline
@@ -522,7 +536,7 @@ export class RouteOptimizationService {
         transitLine: fromStation.line,
         estimatedDurationMinutes: estimatedDuration,
         estimatedCost: fare,
-        distanceKm: stationDistance / 1000,
+        distanceKm: stationDistance / METERS_TO_KM,
         instructions: [`Take ${fromStation.type} ${fromStation.line} from ${fromStation.nameEn} to ${toStation.nameEn}`],
         description: `${fromStation.nameEn} → ${toStation.nameEn} (${stopsInBetween} stops)`,
         polyline: polyline,
@@ -593,10 +607,10 @@ export class RouteOptimizationService {
 
   private calculateRouteScore(route: ComputedRoute, weights: any): number {
     // Normalize values (lower is better for time and cost, higher is better for comfort and reliability)
-    const normalizedTime = Math.max(0, 1 - route.totalDurationMinutes / 120); // 2 hours max
-    const normalizedCost = Math.max(0, 1 - route.totalCost / 200); // 200 THB max
-    const normalizedComfort = route.comfortScore / 100;
-    const normalizedReliability = route.reliabilityScore / 100;
+    const normalizedTime = Math.max(0, 1 - route.totalDurationMinutes / MAX_TIME_FOR_NORMALIZATION);
+    const normalizedCost = Math.max(0, 1 - route.totalCost / MAX_COST_FOR_NORMALIZATION);
+    const normalizedComfort = route.comfortScore / SCORE_MAX;
+    const normalizedReliability = route.reliabilityScore / SCORE_MAX;
     
     return (
       weights.time * normalizedTime +
@@ -608,18 +622,17 @@ export class RouteOptimizationService {
 
   // Helper methods
   private calculateDistance(coord1: Coordinates, coord2: Coordinates): number {
-    const R = 6371e3; // Earth's radius in meters
-    const φ1 = coord1.lat * Math.PI / 180;
-    const φ2 = coord2.lat * Math.PI / 180;
-    const Δφ = (coord2.lat - coord1.lat) * Math.PI / 180;
-    const Δλ = (coord2.lng - coord1.lng) * Math.PI / 180;
+    const φ1 = coord1.lat * DEGREES_TO_RADIANS;
+    const φ2 = coord2.lat * DEGREES_TO_RADIANS;
+    const Δφ = (coord2.lat - coord1.lat) * DEGREES_TO_RADIANS;
+    const Δλ = (coord2.lng - coord1.lng) * DEGREES_TO_RADIANS;
 
     const a = Math.sin(Δφ / 2) * Math.sin(Δφ / 2) +
               Math.cos(φ1) * Math.cos(φ2) *
               Math.sin(Δλ / 2) * Math.sin(Δλ / 2);
     const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 
-    return R * c;
+    return EARTH_RADIUS_METERS * c;
   }
 
   private calculateGrabBikeFare(distanceKm: number): number {
@@ -834,8 +847,7 @@ export class RouteOptimizationService {
       // For now, return estimated stops based on distance (simplified)
       // This would be replaced with proper line data lookup
       const distance = this.calculateDistance(fromStation.coordinates, toStation.coordinates);
-      // Estimate 1 stop per 1km average in Bangkok
-      return Math.max(0, Math.floor(distance / 1000) - 1);
+      return Math.max(0, Math.floor(distance / METERS_TO_KM * STOPS_PER_KM_ESTIMATE) - 1);
     } catch (error) {
       console.error('Failed to calculate stops in between:', error);
       return 0;
@@ -862,14 +874,14 @@ export class RouteOptimizationService {
         const lng = from.lng + deltaLng * progress;
         
         // Add slight curve for more realistic transit path
-        const curvature = Math.sin(progress * Math.PI) * 0.001;
+        const curvature = Math.sin(progress * Math.PI) * POLYLINE_CURVATURE_FACTOR;
         const adjustedLat = lat + curvature;
         
         if (i === 0) {
           encodedPath += this.encodeCoordinate(adjustedLat, from.lat);
           encodedPath += this.encodeCoordinate(lng, from.lng);
         } else {
-          const prevLat = from.lat + deltaLat * ((i - 1) / steps) + Math.sin(((i - 1) / steps) * Math.PI) * 0.001;
+          const prevLat = from.lat + deltaLat * ((i - 1) / steps) + Math.sin(((i - 1) / steps) * Math.PI) * POLYLINE_CURVATURE_FACTOR;
           const prevLng = from.lng + deltaLng * ((i - 1) / steps);
           
           encodedPath += this.encodeCoordinate(adjustedLat, prevLat);

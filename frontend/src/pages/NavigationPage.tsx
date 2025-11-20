@@ -200,7 +200,7 @@ const NavigationPage: React.FC = () => {
             <div className="bg-gray-800 rounded-lg p-6">
               <h3 className="text-lg font-semibold mb-4">Route Overview</h3>
               <div className="space-y-3">
-                {navigationState.steps.map((step, index) => (
+                {navigationState.steps.map((step) => (
                   <div key={step.id} className="flex items-center space-x-3 p-3 bg-gray-700 rounded">
                     <span className="text-2xl">{getStepIcon(step.type)}</span>
                     <div className="flex-1">
