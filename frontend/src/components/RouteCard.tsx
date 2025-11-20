@@ -1,5 +1,5 @@
 import React from 'react';
-import { Clock, DollarSign, MapPin, Train, Car, Footprints, Heart, Star } from 'lucide-react';
+import { Clock, DollarSign, MapPin, Train, Car, Footprints, Heart } from 'lucide-react';
 import { ComputedRoute } from '../types';
 
 interface RouteCardProps {
@@ -140,7 +140,7 @@ export const RouteCard: React.FC<RouteCardProps> = ({
 
       {/* Route Details */}
       <div className="space-y-2 text-sm text-gray-600">
-        {route.segments.map((segment, index) => (
+        {route.segments.map((segment) => (
           <div key={segment.id} className="border-l-2 border-gray-100 pl-3">
             <div className="flex items-center justify-between mb-1">
               <div className="flex items-center space-x-2">

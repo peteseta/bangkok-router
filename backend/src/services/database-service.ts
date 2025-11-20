@@ -3,9 +3,23 @@ import { config } from '../config';
 import { DatabaseConnection, DatabaseRow } from '../types';
 
 export class DatabaseService {
+  private static instance: DatabaseService | null = null;
   private db: sqlite3.Database | null = null;
+  private initialized: boolean = false;
+
+  private constructor() {}
+
+  static getInstance(): DatabaseService {
+    if (!DatabaseService.instance) {
+      DatabaseService.instance = new DatabaseService();
+    }
+    return DatabaseService.instance;
+  }
 
   async initialize(): Promise<void> {
+    if (this.initialized) {
+      return;
+    }
     try {
       this.db = new sqlite3.Database(config.databasePath);
       
@@ -17,7 +31,8 @@ export class DatabaseService {
       await this.run('PRAGMA synchronous = NORMAL');
       await this.run('PRAGMA cache_size = 1000');
       await this.run('PRAGMA temp_store = memory');
-      
+
+      this.initialized = true;
       console.log('✅ Database service initialized');
     } catch (error) {
       console.error('❌ Database initialization failed:', error);
@@ -106,6 +121,7 @@ export class DatabaseService {
           } else {
             console.log('✅ Database connection closed');
             this.db = null;
+            this.initialized = false;
             resolve();
           }
         });

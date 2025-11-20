@@ -22,7 +22,7 @@ class Server {
 
   constructor() {
     this.app = express();
-    this.databaseService = new DatabaseService();
+    this.databaseService = DatabaseService.getInstance();
     this.cacheService = new CacheService();
   }
 
@@ -125,18 +125,14 @@ class Server {
         endpoints: {
           routes: {
             'POST /api/routes/plan': 'Plan multimodal routes',
-            'GET /api/routes/saved': 'Get saved routes',
-            'POST /api/routes/save': 'Save a route',
-            'DELETE /api/routes/:id': 'Delete a saved route',
           },
           preferences: {
             'GET /api/preferences': 'Get user preferences',
             'PUT /api/preferences': 'Update user preferences',
+            'POST /api/preferences/reset': 'Reset preferences to defaults',
           },
           transit: {
-            'GET /api/transit/stations': 'Get all transit stations',
-            'GET /api/transit/disruptions': 'Get current disruptions',
-            'GET /api/transit/realtime': 'Get real-time transit data',
+            'GET /api/transit/lines': 'Get transit line information',
           },
           places: {
             'GET /api/places/search': 'Search for places using Google Places API',

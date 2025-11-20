@@ -1,5 +1,5 @@
 import { Router, Request, Response } from 'express';
-import { asyncHandler, createSuccessResponse, createErrorResponse, AppError } from '../utils/error-handler';
+import { asyncHandler, createSuccessResponse, AppError } from '../utils/error-handler';
 import { GoogleMapsService } from '../services/google-maps-service';
 
 const router = Router();
